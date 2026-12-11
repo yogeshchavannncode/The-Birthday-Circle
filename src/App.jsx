@@ -61,6 +61,19 @@ const scrollToSection = (sectionId) => {
   }
 };
 
+const stateVibes = {
+  MH: { emoji: '🥁', label: 'Maharashtra', vibe: 'Dhol & colour' },
+  MG: { emoji: '☁️', label: 'Meghalaya', vibe: 'Clouds & green hills' },
+  UP: { emoji: '🏛️', label: 'Uttar Pradesh', vibe: 'Heritage & stories' },
+  RJ: { emoji: '☀️', label: 'Rajasthan', vibe: 'Desert sunshine' },
+  BR: { emoji: '🌼', label: 'Bihar', vibe: 'Folk-art warmth' },
+  UK: { emoji: '🏔️', label: 'Uttarakhand', vibe: 'Mountain air' },
+  OD: { emoji: '🪷', label: 'Odisha', vibe: 'Temple & coast' },
+  AP: { emoji: '🌊', label: 'Andhra Pradesh', vibe: 'Coastal breeze' },
+  HP: { emoji: '❄️', label: 'Himachal Pradesh', vibe: 'Snowy peaks' },
+  default: { emoji: '✨', label: 'A little mystery', vibe: 'A vibe of their own' }
+};
+
 // --- SHARED COMPONENTS ---
 const Brand = () => (
   <Link to="/" className="brand" aria-label="The Birthday Circle home">
@@ -78,13 +91,14 @@ const PillLink = ({ to, children, tone = 'white', className = '' }) => (
 const ProfileCard = ({ member, daysLeft }) => {
   const navigate = useNavigate();
   const theme = stateThemes[member.state] || stateThemes.default;
+  const stateVibe = stateVibes[member.state] || stateVibes.default;
   const isToday = daysLeft === 0;
 
   return (
     <button
       type="button"
       onClick={() => navigate('/person/' + member.id)}
-      className="member-card"
+      className={'member-card state-card state-' + (member.state || 'default')}
       aria-label={'Open ' + member.name + "'s birthday page"}
     >
       <div className="member-card-top">
@@ -97,12 +111,19 @@ const ProfileCard = ({ member, daysLeft }) => {
       </div>
 
       <div className="member-card-copy">
-        <h3>{member.name}</h3>
+        <div className="member-name-row">
+          <h3>{member.name}</h3>
+          <span className="member-name-spark" aria-hidden="true">✦</span>
+        </div>
         <p className="member-location">
           <Cake size={14} />
           {member.birthday}
-          {member.stateName && member.stateName !== 'Not specified' ? <span> · {member.stateName}</span> : null}
         </p>
+        <div className="member-state-row" title={stateVibe.vibe}>
+          <span className="member-state-emoji" aria-hidden="true">{stateVibe.emoji}</span>
+          <span className="member-state-name">{stateVibe.label}</span>
+          <span className="member-state-vibe">{stateVibe.vibe}</span>
+        </div>
       </div>
 
       <div className="member-card-bottom">
