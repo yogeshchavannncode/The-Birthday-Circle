@@ -54,6 +54,13 @@ const formatIST = (timestamp) => {
   }).format(date);
 };
 
+const scrollToSection = (sectionId) => {
+  const section = document.getElementById(sectionId);
+  if (section) {
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+};
+
 // --- SHARED COMPONENTS ---
 const Brand = () => (
   <Link to="/" className="brand" aria-label="The Birthday Circle home">
@@ -123,8 +130,8 @@ const Home = () => {
         <nav className="site-nav" aria-label="Main navigation">
           <Brand />
           <div className="nav-actions">
-            <a href="#upcoming" className="pill-button pill-blue"><Sparkles size={15} /> Coming up</a>
-            <a href="#friends" className="pill-button pill-white"><Users size={15} /> Our circle</a>
+            <button type="button" onClick={() => scrollToSection('upcoming')} className="pill-button pill-blue"><Sparkles size={15} /> Coming up</button>
+            <button type="button" onClick={() => scrollToSection('friends')} className="pill-button pill-white"><Users size={15} /> Our circle</button>
           </div>
         </nav>
 
@@ -136,29 +143,27 @@ const Home = () => {
               Fourteen friends, a thousand memories, and one happy place to make sure nobody's special day slips by.
             </p>
             <div className="hero-actions">
-              <a href="#upcoming" className="pill-button pill-cream">Find the next birthday <ArrowUpRight size={16} /></a>
-              <a href="#friends" className="hero-text-link">Meet the whole gang <span>→</span></a>
+              <button type="button" onClick={() => scrollToSection('upcoming')} className="pill-button pill-cream">Find the next birthday <ArrowUpRight size={16} /></button>
+              <button type="button" onClick={() => scrollToSection('friends')} className="hero-text-link">Meet the whole gang <span>→</span></button>
             </div>
             <div className="hero-footnote"><Heart size={14} fill="currentColor" /> Made for your favourite people.</div>
           </div>
 
           <div className="hero-art" aria-hidden="true">
-            <span className="confetti confetti-one">✳</span>
-            <span className="confetti confetti-two">✦</span>
-            <span className="confetti confetti-three">· · ·</span>
-            <div className="hero-note-card">
-              <div className="hero-note-top">
-                <span className="hero-cake-icon"><Cake size={25} /></span>
-                <span className="hero-note-label">A NOTE FOR YOU</span>
-              </div>
-              <p className="hero-note-script">Today is a good day</p>
-              <h2>to celebrate <span>YOU!</span></h2>
-              <div className="note-rule"><i /><i /><i /></div>
-              <div className="wish-stamp"><Gift size={14} /> make a wish</div>
+            <span className="party-spark party-spark-one">✦</span>
+            <span className="party-spark party-spark-two">✳</span>
+            <span className="party-spark party-spark-three">✧</span>
+            <div className="balloons-cloud">
+              <span className="balloon balloon-coral"><i /></span>
+              <span className="balloon balloon-blue"><i /></span>
+              <span className="balloon balloon-yellow"><i /></span>
+              <span className="balloon balloon-mint"><i /></span>
+              <span className="balloon balloon-lavender"><i /></span>
+              <span className="balloon balloon-pink"><i /></span>
             </div>
-            <span className="hero-sticker sticker-yay">YAY!</span>
-            <span className="hero-sticker sticker-love">♥</span>
-            <span className="hero-sticker sticker-count">14 friends<br />one circle</span>
+            <div className="birthday-doodle birthday-gift"><Gift size={29} /></div>
+            <div className="birthday-doodle birthday-cake"><Cake size={31} /></div>
+            <span className="balloon-greeting">HAPPY<br />BIRTHDAY!</span>
           </div>
         </section>
 
@@ -184,7 +189,7 @@ const Home = () => {
               <h2>Who's up next?</h2>
               <p>Get your birthday wishes ready. Someone's day is around the corner!</p>
             </div>
-            <a href="#friends" className="section-link">See everyone <ArrowUpRight size={16} /></a>
+            <button type="button" onClick={() => scrollToSection('friends')} className="section-link">See everyone <ArrowUpRight size={16} /></button>
           </div>
           <div className="member-grid upcoming-grid">
             {nextThree.map((member) => (
