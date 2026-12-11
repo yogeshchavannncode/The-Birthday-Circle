@@ -1,23 +1,43 @@
 import React, { useState, useEffect } from 'react';
 import { HashRouter, Routes, Route, Link, useParams, useNavigate } from 'react-router-dom';
-import { collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, where } from 'firebase/firestore';
+import {
+  collection,
+  addDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp,
+  where
+} from 'firebase/firestore';
 import { db } from './firebase';
 import { members, stateThemes } from './data/members';
-import { Cake, Share2, ArrowLeft, Send, Sparkles, Heart, AlertCircle, CheckCircle } from 'lucide-react';
+import {
+  Cake,
+  Share2,
+  ArrowLeft,
+  Send,
+  Sparkles,
+  Heart,
+  AlertCircle,
+  CheckCircle,
+  CalendarDays,
+  Gift,
+  ArrowUpRight,
+  Users,
+  Clock3,
+  Smile,
+  Star
+} from 'lucide-react';
 
-// --- UTILS ---
+// --- DATE HELPERS ---
 const calculateNextBirthday = (birthdayStr) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const bDate = new Date(`${birthdayStr} ${today.getFullYear()}`);
-  
-  if (bDate < today) {
-    bDate.setFullYear(today.getFullYear() + 1);
-  }
-  
-  const diffTime = Math.abs(bDate - today);
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  return diffDays;
+
+  const birthday = new Date(birthdayStr + ' ' + today.getFullYear());
+  if (birthday < today) birthday.setFullYear(today.getFullYear() + 1);
+
+  return Math.ceil((birthday - today) / (1000 * 60 * 60 * 24));
 };
 
 const formatIST = (timestamp) => {
@@ -34,86 +54,174 @@ const formatIST = (timestamp) => {
   }).format(date);
 };
 
-// --- COMPONENTS ---
+// --- SHARED COMPONENTS ---
+const Brand = () => (
+  <Link to="/" className="brand" aria-label="The Birthday Circle home">
+    <span className="brand-mark"><Cake size={21} strokeWidth={2.4} /></span>
+    <span className="brand-name">the birthday <strong>circle</strong></span>
+  </Link>
+);
+
+const PillLink = ({ to, children, tone = 'white', className = '' }) => (
+  <Link to={to} className={'pill-button pill-' + tone + ' ' + className}>
+    {children}
+  </Link>
+);
+
 const ProfileCard = ({ member, daysLeft }) => {
   const navigate = useNavigate();
   const theme = stateThemes[member.state] || stateThemes.default;
   const isToday = daysLeft === 0;
 
   return (
-    <div 
-      onClick={() => navigate(`/person/${member.id}`)}
-      onKeyDown={(e) => e.key === 'Enter' && navigate(`/person/${member.id}`)}
-      tabIndex={0}
-      className={`relative scrapbook-shadow rounded-2xl p-6 cursor-pointer border-2 transition-transform hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-pink-300 ${theme}`}
+    <button
+      type="button"
+      onClick={() => navigate('/person/' + member.id)}
+      className="member-card"
+      aria-label={'Open ' + member.name + "'s birthday page"}
     >
-      {isToday && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-pink-500 text-white text-xs font-bold px-3 py-1 rounded-full animate-bounce shadow-md">
-          TODAY IS YOUR DAY! 🎉
-        </div>
-      )}
-      <div className="flex items-center gap-4">
-        <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center text-2xl font-bold border border-current shadow-inner opacity-90">
+      <div className="member-card-top">
+        <div className={'member-avatar ' + theme}>
           {member.name.substring(0, 2).toUpperCase()}
         </div>
-        <div>
-          <h3 className="text-xl font-bold">{member.name}</h3>
-          <p className="text-sm opacity-80 font-medium flex items-center gap-1">
-            <Cake size={14}/> {member.birthday} 
-            {member.state && ` • ${member.stateName}`}
-          </p>
-          <p className="text-sm mt-1 font-handwriting text-lg">
-            {isToday ? "Happy Birthday!" : `${daysLeft} days left`}
-          </p>
-        </div>
+        <span className={'days-pill' + (isToday ? ' days-pill-today' : '')}>
+          {isToday ? <><Sparkles size={13} /> Today!</> : <><Clock3 size={13} /> {daysLeft} days left</>}
+        </span>
       </div>
-    </div>
+
+      <div className="member-card-copy">
+        <h3>{member.name}</h3>
+        <p className="member-location">
+          <Cake size={14} />
+          {member.birthday}
+          {member.stateName && member.stateName !== 'Not specified' ? <span> · {member.stateName}</span> : null}
+        </p>
+      </div>
+
+      <div className="member-card-bottom">
+        <span className="member-card-prompt">{isToday ? 'Send some birthday love' : 'Visit birthday page'}</span>
+        <span className="member-card-arrow"><ArrowUpRight size={17} /></span>
+      </div>
+    </button>
   );
 };
 
+// --- HOME PAGE ---
 const Home = () => {
-  const membersWithCountdowns = members.map(m => ({
-    ...m,
-    daysLeft: calculateNextBirthday(m.birthday)
-  })).sort((a, b) => a.daysLeft - b.daysLeft);
+  const membersWithCountdowns = members
+    .map((member) => ({
+      ...member,
+      daysLeft: calculateNextBirthday(member.birthday)
+    }))
+    .sort((a, b) => a.daysLeft - b.daysLeft);
 
   const nextThree = membersWithCountdowns.slice(0, 3);
 
   return (
-    <div className="min-h-screen max-w-5xl mx-auto px-4 py-12">
-      <header className="text-center mb-16 relative">
-        <h1 className="text-5xl md:text-6xl font-handwriting font-bold text-pink-500 mb-3">
-          The Birthday Circle
-        </h1>
-        <p className="text-gray-600 text-lg md:text-xl font-medium">
-          14 people. Countless memories. One place to celebrate. 🎈
-        </p>
-      </header>
+    <main className="app-background">
+      <div className="home-layout">
+        <nav className="site-nav" aria-label="Main navigation">
+          <Brand />
+          <div className="nav-actions">
+            <a href="#upcoming" className="pill-button pill-blue"><Sparkles size={15} /> Coming up</a>
+            <a href="#friends" className="pill-button pill-white"><Users size={15} /> Our circle</a>
+          </div>
+        </nav>
 
-      <section className="mb-16">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-          <Sparkles className="text-yellow-500" /> Who's celebrating next?
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {nextThree.map(m => <ProfileCard key={m.id} member={m} daysLeft={m.daysLeft} />)}
-        </div>
-      </section>
+        <section className="hero-panel">
+          <div className="hero-copy">
+            <div className="hero-eyebrow"><span className="eyebrow-dot" /> A little corner for a lot of love</div>
+            <h1>Make every birthday <span className="hero-highlight">feel like a big deal.</span></h1>
+            <p className="hero-description">
+              Fourteen friends, a thousand memories, and one happy place to make sure nobody's special day slips by.
+            </p>
+            <div className="hero-actions">
+              <a href="#upcoming" className="pill-button pill-cream">Find the next birthday <ArrowUpRight size={16} /></a>
+              <a href="#friends" className="hero-text-link">Meet the whole gang <span>→</span></a>
+            </div>
+            <div className="hero-footnote"><Heart size={14} fill="currentColor" /> Made for your favourite people.</div>
+          </div>
 
-      <section>
-        <h2 className="text-2xl font-bold text-gray-800 mb-6">All Friends</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {membersWithCountdowns.map(m => (
-            <ProfileCard key={m.id} member={m} daysLeft={m.daysLeft} />
-          ))}
+          <div className="hero-art" aria-hidden="true">
+            <span className="confetti confetti-one">✳</span>
+            <span className="confetti confetti-two">✦</span>
+            <span className="confetti confetti-three">· · ·</span>
+            <div className="hero-note-card">
+              <div className="hero-note-top">
+                <span className="hero-cake-icon"><Cake size={25} /></span>
+                <span className="hero-note-label">A NOTE FOR YOU</span>
+              </div>
+              <p className="hero-note-script">Today is a good day</p>
+              <h2>to celebrate <span>YOU!</span></h2>
+              <div className="note-rule"><i /><i /><i /></div>
+              <div className="wish-stamp"><Gift size={14} /> make a wish</div>
+            </div>
+            <span className="hero-sticker sticker-yay">YAY!</span>
+            <span className="hero-sticker sticker-love">♥</span>
+            <span className="hero-sticker sticker-count">14 friends<br />one circle</span>
+          </div>
+        </section>
+
+        <div className="little-stats" aria-label="About the birthday circle">
+          <div className="little-stat">
+            <span className="stat-icon stat-coral"><Users size={17} /></span>
+            <span><strong>14</strong><small>lovely humans</small></span>
+          </div>
+          <div className="little-stat">
+            <span className="stat-icon stat-yellow"><Cake size={17} /></span>
+            <span><strong>12</strong><small>months to celebrate</small></span>
+          </div>
+          <div className="little-stat">
+            <span className="stat-icon stat-blue"><Heart size={17} /></span>
+            <span><strong>∞</strong><small>reasons to show love</small></span>
+          </div>
         </div>
-      </section>
-    </div>
+
+        <section id="upcoming" className="content-section">
+          <div className="section-heading">
+            <div>
+              <span className="section-kicker"><Sparkles size={14} /> THE NEXT LITTLE CELEBRATIONS</span>
+              <h2>Who's up next?</h2>
+              <p>Get your birthday wishes ready. Someone's day is around the corner!</p>
+            </div>
+            <a href="#friends" className="section-link">See everyone <ArrowUpRight size={16} /></a>
+          </div>
+          <div className="member-grid upcoming-grid">
+            {nextThree.map((member) => (
+              <ProfileCard key={member.id} member={member} daysLeft={member.daysLeft} />
+            ))}
+          </div>
+        </section>
+
+        <section id="friends" className="content-section friends-section">
+          <div className="section-heading">
+            <div>
+              <span className="section-kicker"><Heart size={14} /> OUR FAVOURITE PEOPLE</span>
+              <h2>The whole circle</h2>
+              <p>Pick a friend, pop into their page, and leave a little birthday love.</p>
+            </div>
+            <span className="friend-count">{membersWithCountdowns.length} friends <Smile size={15} /></span>
+          </div>
+          <div className="member-grid">
+            {membersWithCountdowns.map((member) => (
+              <ProfileCard key={member.id} member={member} daysLeft={member.daysLeft} />
+            ))}
+          </div>
+        </section>
+
+        <footer className="site-footer">
+          <Brand />
+          <p>Little wishes. Big feelings. Always worth celebrating. <span>♥</span></p>
+        </footer>
+      </div>
+    </main>
   );
 };
 
+// --- INDIVIDUAL BIRTHDAY PAGE ---
 const BirthdayPage = () => {
   const { id } = useParams();
-  const member = members.find(m => m.id === id);
+  const member = members.find((person) => person.id === id);
   const [wishes, setWishes] = useState([]);
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
@@ -123,24 +231,25 @@ const BirthdayPage = () => {
   const theme = stateThemes[member?.state] || stateThemes.default;
 
   useEffect(() => {
-    if (!member) return;
-    const q = query(
-      collection(db, "wishes"), 
-      where("recipientId", "==", member.id),
-      orderBy("createdAt", "desc")
+    if (!member) return undefined;
+
+    const wishesQuery = query(
+      collection(db, 'wishes'),
+      where('recipientId', '==', member.id),
+      orderBy('createdAt', 'desc')
     );
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const wishData = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
+
+    const unsubscribe = onSnapshot(wishesQuery, (snapshot) => {
+      const wishData = snapshot.docs.map((wishDoc) => ({
+        id: wishDoc.id,
+        ...wishDoc.data()
       }));
       setWishes(wishData);
-    }, (err) => {
-      console.error("Firestore listener error:", err);
-      setError("Failed to load wishes. Please check your connection.");
+    }, (listenerError) => {
+      console.error('Firestore listener error:', listenerError);
+      setError('Failed to load wishes. Please check your connection.');
     });
-    
+
     return () => unsubscribe();
   }, [member]);
 
@@ -149,164 +258,179 @@ const BirthdayPage = () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${member.name}'s Birthday Page`,
-          text: `Leave a birthday wish for ${member.name} on The Birthday Circle!`,
-          url: url
+          title: member.name + "'s Birthday Page",
+          text: 'Leave a birthday wish for ' + member.name + ' on The Birthday Circle!',
+          url
         });
-      } catch (err) {
-        // User cancelled or failed
+      } catch (shareError) {
+        // The visitor may have cancelled the native share sheet.
       }
     } else {
       try {
         await navigator.clipboard.writeText(url);
-        alert("Link copied to clipboard!");
-      } catch (err) {
-        alert("Failed to copy link. " + url);
+        alert('Link copied to clipboard!');
+      } catch (clipboardError) {
+        alert('Unable to copy the link. You can copy this URL: ' + url);
       }
     }
   };
 
-  const submitWish = async (e) => {
-    e.preventDefault();
-    if (!message.trim()) return;
+  const submitWish = async (event) => {
+    event.preventDefault();
+    if (!message.trim() || !member) return;
+
     setIsSubmitting(true);
     setError(null);
     setSuccess(false);
 
     try {
-      await addDoc(collection(db, "wishes"), {
+      await addDoc(collection(db, 'wishes'), {
         recipientId: member.id,
-        senderName: name.trim() || "Someone special",
+        senderName: name.trim() || 'Someone special',
         message: message.trim(),
         createdAt: serverTimestamp()
       });
       setMessage('');
       setName('');
       setSuccess(true);
-      setTimeout(() => setSuccess(false), 4000);
-    } catch (err) {
-      console.error("Error adding document: ", err);
-      setError("Failed to send wish. Please try again.");
+      window.setTimeout(() => setSuccess(false), 4000);
+    } catch (submitError) {
+      console.error('Error adding birthday wish:', submitError);
+      setError('Failed to send your wish. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (!member) return <div className="p-8 text-center">Person not found.</div>;
+  if (!member) {
+    return (
+      <main className="app-background not-found-page">
+        <div className="not-found-card">
+          <span className="not-found-icon"><Cake size={30} /></span>
+          <h1>Oops, no birthday here!</h1>
+          <p>That person isn't in our circle just yet.</p>
+          <PillLink to="/" tone="blue"><ArrowLeft size={16} /> Back to the circle</PillLink>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <div className={`min-h-screen ${theme.split(' ')[0]} transition-colors duration-500`}>
-      <div className="max-w-3xl mx-auto px-4 py-8">
-        <nav className="flex justify-between items-center mb-8">
-          <Link to="/" className="flex items-center gap-2 text-gray-700 hover:text-gray-900 font-medium">
-            <ArrowLeft size={20} /> Back to Home
-          </Link>
-          <button 
-            onClick={handleShare}
-            className="flex items-center gap-2 bg-white px-4 py-2 rounded-full scrapbook-shadow text-sm font-medium hover:bg-gray-50 transition-colors"
-          >
-            <Share2 size={16} /> Share Page
+    <main className="app-background birthday-page">
+      <div className="birthday-layout">
+        <nav className="page-nav" aria-label="Birthday page navigation">
+          <PillLink to="/" tone="white"><ArrowLeft size={16} /> All birthdays</PillLink>
+          <Brand />
+          <button type="button" onClick={handleShare} className="pill-button pill-blue">
+            <Share2 size={15} /> Share page
           </button>
         </nav>
 
-        <header className="text-center mb-12 bg-white/60 p-8 rounded-3xl scrapbook-shadow backdrop-blur-sm border border-white/50">
-          <div className="w-24 h-24 mx-auto rounded-full bg-white flex items-center justify-center text-3xl font-bold scrapbook-shadow mb-4 border border-gray-100 text-gray-800">
-            {member.name.substring(0, 2).toUpperCase()}
-          </div>
-          <h1 className="text-5xl font-handwriting font-bold mb-2 text-gray-900">
-            {member.name}
-          </h1>
-          <p className="text-gray-700 font-medium flex items-center justify-center gap-2">
-            <Cake size={18} /> {member.birthday} • {member.stateName}
-          </p>
+        <header className="profile-hero">
+          <span className="profile-confetti profile-confetti-left">✦</span>
+          <span className="profile-confetti profile-confetti-right">✳</span>
+          <div className={'profile-avatar ' + theme}>{member.name.substring(0, 2).toUpperCase()}</div>
+          <span className="profile-overline"><Sparkles size={14} /> TODAY IS A LITTLE MORE SPECIAL</span>
+          <h1>{member.name}'s <span>birthday corner</span></h1>
+          <p className="profile-birthday"><CalendarDays size={17} /> {member.birthday}</p>
+          <div className="profile-welcome"><Gift size={16} /> A page full of good wishes, just for you.</div>
         </header>
 
-        <section className="bg-white p-6 rounded-3xl scrapbook-shadow mb-12">
-          <h2 className="text-2xl font-bold mb-6 text-gray-800">Leave a Birthday Wish</h2>
-          
+        <section className="wish-form-card">
+          <div className="form-heading">
+            <span className="form-icon"><Heart size={20} fill="currentColor" /></span>
+            <div>
+              <span className="section-kicker">SEND A LITTLE HAPPINESS</span>
+              <h2>Leave a birthday wish</h2>
+              <p>Make {member.name}'s day with a few kind words.</p>
+            </div>
+          </div>
+
           {error && (
-            <div className="mb-4 p-4 bg-red-50 text-red-700 rounded-xl flex items-center gap-2 border border-red-200">
-              <AlertCircle size={20} /> {error}
+            <div className="notice notice-error" role="alert">
+              <AlertCircle size={19} /> {error}
             </div>
           )}
           {success && (
-            <div className="mb-4 p-4 bg-green-50 text-green-700 rounded-xl flex items-center gap-2 border border-green-200">
-              <CheckCircle size={20} /> Your wish has joined the birthday wall!
+            <div className="notice notice-success" role="status">
+              <CheckCircle size={19} /> Your wish has joined the birthday wall!
             </div>
           )}
 
-          <form onSubmit={submitWish} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Your Name (Optional)</label>
-              <input 
-                type="text" 
+          <form onSubmit={submitWish} className="wish-form">
+            <div className="form-field">
+              <label htmlFor="sender-name">Your name <span>(optional)</span></label>
+              <input
+                id="sender-name"
+                type="text"
                 maxLength={50}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(event) => setName(event.target.value)}
                 placeholder="Someone special"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-pink-300 focus:border-transparent outline-none bg-gray-50"
               />
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1 flex justify-between">
-                <span>Your Message</span>
-                <span className="text-gray-400 font-normal">{message.length}/500</span>
+            <div className="form-field">
+              <label htmlFor="birthday-message">
+                Your message <span className="character-count">{message.length}/500</span>
               </label>
-              <textarea 
+              <textarea
+                id="birthday-message"
                 required
                 maxLength={500}
                 rows={4}
                 value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder={`Happy Birthday ${member.name}! Hope this year brings...`}
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-pink-300 focus:border-transparent outline-none bg-gray-50 resize-none"
+                onChange={(event) => setMessage(event.target.value)}
+                placeholder={'Happy Birthday ' + member.name + '! Hope this year brings you...'}
               />
             </div>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               disabled={isSubmitting || !message.trim()}
-              className="w-full bg-gray-900 hover:bg-gray-800 text-white font-medium py-3 rounded-xl flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="pill-button pill-coral send-wish-button"
             >
-              {isSubmitting ? 'Sending...' : <><Send size={18} /> Send Wish</>}
+              {isSubmitting ? 'Sending your wish...' : <><Send size={17} /> Send birthday love</>}
             </button>
           </form>
         </section>
 
-        <section>
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-800">Birthday Wall</h2>
-            <span className="bg-white/80 px-3 py-1 rounded-full text-sm font-bold text-gray-700 scrapbook-shadow">
-              {wishes.length} {wishes.length === 1 ? 'Wish' : 'Wishes'}
-            </span>
+        <section className="birthday-wall-section">
+          <div className="wall-heading">
+            <div>
+              <span className="section-kicker"><Star size={14} /> NOTES FROM YOUR PEOPLE</span>
+              <h2>The birthday wall</h2>
+              <p>Every message is a little reminder that you're loved.</p>
+            </div>
+            <span className="wish-count">{wishes.length} {wishes.length === 1 ? 'wish' : 'wishes'}</span>
           </div>
 
           {wishes.length === 0 ? (
-            <div className="text-center p-12 bg-white/50 rounded-3xl border border-dashed border-gray-300 text-gray-500">
-              <Heart className="mx-auto mb-3 opacity-20" size={48} />
-              <p>No wishes yet. Be the first to make their day!</p>
+            <div className="empty-wall">
+              <span className="empty-wall-icon"><Heart size={27} /></span>
+              <h3>The wall is waiting for a little love.</h3>
+              <p>Be the first to leave {member.name} a birthday wish!</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {wishes.map(wish => (
-                <div key={wish.id} className="bg-white p-5 rounded-2xl scrapbook-shadow group">
-                  <p className="text-gray-800 whitespace-pre-wrap leading-relaxed mb-4">
-                    "{wish.message}"
-                  </p>
-                  <div className="flex justify-between items-end">
-                    <p className="font-handwriting text-xl text-gray-900 font-bold">
-                      - {wish.senderName}
-                    </p>
-                    <p className="text-xs text-gray-400 font-medium">
-                      {formatIST(wish.createdAt)}
-                    </p>
+            <div className="wish-list">
+              {wishes.map((wish, index) => (
+                <article key={wish.id} className={'wish-card wish-card-' + (index % 4)}>
+                  <span className="wish-quote-mark">“</span>
+                  <p className="wish-message">{wish.message}</p>
+                  <div className="wish-card-footer">
+                    <span className="wish-sender"><Heart size={13} fill="currentColor" /> {wish.senderName}</span>
+                    <time className="wish-time">{formatIST(wish.createdAt)}</time>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}
         </section>
+
+        <footer className="site-footer birthday-footer">
+          <Brand />
+          <p>Sending birthday love, one message at a time. <span>♥</span></p>
+        </footer>
       </div>
-    </div>
+    </main>
   );
 };
 
